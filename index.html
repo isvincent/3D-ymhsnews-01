@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>梅高新聞檔案館｜楊梅高中歷年新聞剪輯 3D 互動展間</title>
+<meta name="description" content="以 3D 新聞編輯室呈現桃園市立楊梅高級中等學校歷年新聞剪輯：點選年份抽屜，翻閱每一張剪報。">
+<meta name="theme-color" content="#4a3274">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="梅高新聞館">
+<meta name="application-name" content="梅高新聞館">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="梅高新聞檔案館｜楊梅高中歷年新聞剪輯">
+<meta property="og:description" content="走進 3D 新聞編輯室，打開年份抽屜，翻閱楊梅高中歷年的新聞剪報。">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/Tone.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-label="梅高新聞檔案館 3D 場景"></canvas>
+<noscript><p class="noscript">本網站需要開啟 JavaScript 與 WebGL 才能瀏覽 3D 展間。</p></noscript>
+
+<header class="topbar">
+  <img class="topbar__emblem" src="assets/emblem.jpg" alt="楊梅高中校徽">
+  <div class="topbar__text">
+    <h1>梅高新聞檔案館</h1>
+    <p id="subtitle">楊梅高中歷年新聞剪輯</p>
+  </div>
+</header>
+
+<nav class="toolbar" aria-label="場景操作">
+  <button id="btn-home" class="tool" title="回到全景"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h5v-6h3v6h5V10"/></svg><span>全景</span></button>
+  <button id="btn-cabinet" class="tool" title="走到抽屜櫃"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg><span>抽屜櫃</span></button>
+  <button id="btn-tour" class="tool" title="自動導覽"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg><span>導覽</span></button>
+  <button id="btn-sound" class="tool" title="音效開關" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>音效</span></button>
+  <button id="btn-install" class="tool" title="安裝到裝置" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span>安裝</span></button>
+  <button id="btn-help" class="tool" title="操作說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6M12 16.8v.2"/></svg><span>說明</span></button>
+</nav>
+
+<aside id="drawer-panel" class="panel" hidden aria-live="polite">
+  <div class="panel__head">
+    <div>
+      <p class="panel__kicker">抽屜</p>
+      <h2 id="panel-year">2019</h2>
+    </div>
+    <button id="panel-close" class="panel__close" title="關上抽屜" aria-label="關上抽屜">×</button>
+  </div>
+  <p id="panel-meta" class="panel__meta"></p>
+  <ol id="panel-list" class="panel__list"></ol>
+</aside>
+
+<div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+  <div class="viewer__sheet">
+    <div class="viewer__head">
+      <div class="viewer__titles">
+        <p id="viewer-date" class="viewer__date"></p>
+        <h3 id="viewer-title"></h3>
+      </div>
+      <div class="viewer__actions">
+        <button id="viewer-prev" class="vbtn" aria-label="上一則">‹</button>
+        <button id="viewer-next" class="vbtn" aria-label="下一則">›</button>
+        <a id="viewer-open" class="vbtn vbtn--text" target="_blank" rel="noopener">新分頁開啟</a>
+        <button id="viewer-close" class="vbtn" aria-label="關閉">×</button>
+      </div>
+    </div>
+    <div class="viewer__frame">
+      <div class="viewer__loading">載入剪報中…</div>
+      <iframe id="viewer-iframe" title="新聞剪輯 PDF" allow="autoplay" loading="lazy"></iframe>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="help__card">
+    <h3 id="help-title">怎麼逛檔案館</h3>
+    <ul>
+      <li><b>電腦</b>：拖曳旋轉視角、滾輪縮放、右鍵拖曳平移。</li>
+      <li><b>手機</b>：單指旋轉、雙指縮放、雙指拖曳平移。</li>
+      <li>點<b>抽屜</b>：拉開該年度，剪報會一張張飛出來。</li>
+      <li>點<b>剪報</b>：打開 PDF 原件。</li>
+      <li>點<b>人物</b>會跟你說話；點<b>印刷機、收音機、地球儀、大螢幕</b>都有反應。</li>
+      <li>灰色上鎖的抽屜保留給未來十年。</li>
+      <li>「全景」隨時回到整個展間（手機在畫面下方）。</li>
+      <li>按「安裝」可把檔案館加到手機或電腦主畫面；iPhone 請用 Safari 的「分享 → 加入主畫面」。</li>
+    </ul>
+    <button id="help-close" class="help__ok">開始參觀</button>
+  </div>
+</div>
+
+<div id="bubbles" class="bubbles" aria-live="polite"></div>
+<div id="tooltip" class="tooltip" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<div id="loader" class="loader">
+  <img src="assets/emblem.jpg" alt="">
+  <p id="loader-text">整理剪報中…</p>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
